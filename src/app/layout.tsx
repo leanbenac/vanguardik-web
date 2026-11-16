@@ -48,14 +48,23 @@ export const metadata: Metadata = {
     type: "website",
     locale: "es_ES",
     url: siteConfig.domain,
-    title: `${siteConfig.name} — Ingeniería de Software, Extensiones & Growth`,
+    title: `${siteConfig.name} — Software de Vanguardia, Extensiones B2B & Growth`,
     description: siteConfig.description,
     siteName: siteConfig.name,
+    images: [
+      {
+        url: "/images/vanguardik_logo.jpg",
+        width: 1200,
+        height: 630,
+        alt: `${siteConfig.name} — Software de Vanguardia & Extensiones Corporativas`,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: `${siteConfig.name} — Software, Extensiones & Growth`,
     description: siteConfig.description,
+    images: ["/images/vanguardik_logo.jpg"],
   },
   robots: {
     index: true,
@@ -81,7 +90,14 @@ export default function RootLayout({
     legalName: siteConfig.legalName,
     description: siteConfig.description,
     url: siteConfig.domain,
+    logo: `${siteConfig.domain}${siteConfig.logoPath}`,
+    image: `${siteConfig.domain}/images/vanguardik_logo.jpg`,
     email: siteConfig.contactEmail,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Buenos Aires",
+      addressCountry: "AR",
+    },
     founder: siteConfig.founders.map((name) => ({
       "@type": "Person",
       name,
@@ -92,6 +108,45 @@ export default function RootLayout({
       siteConfig.socials.twitter,
       siteConfig.socials.instagram,
     ],
+    areaServed: "Worldwide",
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Servicios de Ingeniería & Growth Vanguardik",
+      itemListElement: [
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: "Extensiones de Navegador Corporativas (Manifest V3)",
+            description: "Desarrollo de herramientas de automatización, validación QA y flujos internos en Chrome y Edge.",
+          },
+        },
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: "Ingeniería Web & Software Escalable",
+            description: "Desarrollo de aplicaciones modernas y plataformas con Next.js, TypeScript y arquitectura sub-segundo.",
+          },
+        },
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: "Agentes de IA & Automatización de Procesos",
+            description: "Integración de flujos autónomos y modelos de lenguaje con CRMs, bases de datos y APIs corporativas.",
+          },
+        },
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: "Growth Marketing & Optimización de Conversión (CRO)",
+            description: "Arquitectura orientada a adquisición acelerada y maximización de retorno de inversión.",
+          },
+        },
+      ],
+    },
   };
 
   return (
