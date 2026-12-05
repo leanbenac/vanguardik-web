@@ -345,23 +345,127 @@
   gap: 6px;
 }
 
+/* Mobile-only Segmented Switcher & Carousel Hint */
+.mobileTabSwitcher {
+  display: none;
+}
+
+.mobileSwitchBtn {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: var(--radius-full);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mobileSwitchActiveVanguard {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(6, 182, 212, 0.2));
+  border-color: rgba(6, 182, 212, 0.45);
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(6, 182, 212, 0.2);
+}
+
+.mobileSwitchActiveLegacy {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.mobileSwipeHint {
+  display: none;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-cyan);
+}
+
 @media (max-width: 960px) {
+  .mobileTabSwitcher {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 16px;
+  }
+
+  .cardHiddenMobile {
+    display: none;
+  }
+
   .comparisonGrid {
     grid-template-columns: 1fr;
   }
+
   .stepsGrid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 600px) {
+  .section {
+    padding: 44px 0;
+  }
+  .header {
+    margin-bottom: 22px;
+  }
+  .comparisonGrid {
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .cardHeader {
+    margin-bottom: 16px;
+  }
+  .cardHeading {
+    font-size: 1.2rem;
+  }
+  .pointList {
+    gap: 8px;
+  }
+  .pointItem {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .pointDesc {
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .mobileSwipeHint {
+    display: inline-block;
+  }
   .stepsGrid {
-    grid-template-columns: 1fr;
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 12px;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .stepsGrid::-webkit-scrollbar {
+    display: none;
+  }
+  .stepCard {
+    min-width: 78%;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+    padding: 18px 16px;
+  }
+  .pipelineHeader {
+    margin-bottom: 16px;
+    gap: 8px;
   }
   .legacyCard,
   .vanguardCard,
   .pipelineWrapper {
-    padding: 28px 20px;
+    padding: 20px 16px;
   }
 }
 

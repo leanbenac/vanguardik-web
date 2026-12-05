@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import {
   motion,
   AnimatePresence,
@@ -13,8 +14,15 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { servicesCatalog } from "@/config/services";
-import { ServiceHologram3D } from "@/components/effects/ServiceHologram3D";
 import styles from "./ServicesBento.module.css";
+
+const ServiceHologram3D = dynamic(
+  () =>
+    import("@/components/effects/ServiceHologram3D").then(
+      (m) => m.ServiceHologram3D
+    ),
+  { ssr: false }
+);
 
 interface ServicesBentoProps {
   onSelectService: (serviceTitle: string) => void;
@@ -40,6 +48,9 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({
   });
 
   const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      return;
+    }
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;

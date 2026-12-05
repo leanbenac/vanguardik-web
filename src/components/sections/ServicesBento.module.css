@@ -469,3 +469,85 @@
     gap: 36px;
   }
 }
+
+@media (max-width: 640px) {
+  .section {
+    padding: 44px 0;
+  }
+
+  .sectionHeader {
+    margin-bottom: 18px;
+  }
+
+  .tabsNav {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    gap: 8px;
+    margin-bottom: 18px;
+    padding: 2px 2px 6px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .tabsNav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabBtn {
+    flex-shrink: 0;
+    padding: 8px 14px;
+    font-size: 12.5px;
+  }
+
+  .spotlightCard {
+    padding: 20px 16px;
+  }
+
+  .spotlightGrid {
+    gap: 18px;
+  }
+
+  .badgeRow {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .serviceTitle {
+    font-size: 1.4rem;
+    margin-bottom: 8px;
+  }
+
+  .serviceDesc {
+    font-size: 13.5px;
+    margin-bottom: 14px;
+  }
+
+  .deliverablesList {
+    gap: 7px;
+    margin-bottom: 16px;
+  }
+
+  .deliverableItem {
+    font-size: 13px;
+  }
+
+  .ctaBtn {
+    width: 100%;
+    justify-content: center;
+    padding: 12px 18px;
+  }
+
+  .mediaSide {
+    min-height: 270px;
+  }
+
+  .mediaOverlay {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 28px 14px 14px;
+    background: linear-gradient(to top, rgba(6, 8, 14, 0.94) 52%, transparent 100%);
+  }
+}

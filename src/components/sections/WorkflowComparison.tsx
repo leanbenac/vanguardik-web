@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import {
   X,
@@ -80,6 +80,8 @@ const executionSteps = [
 ];
 
 export const WorkflowComparison: React.FC = () => {
+  const [mobileTab, setMobileTab] = useState<"vanguard" | "legacy">("vanguard");
+
   return (
     <section
       id="metodo"
@@ -105,11 +107,43 @@ export const WorkflowComparison: React.FC = () => {
           </p>
         </motion.div>
 
+        {/* Mobile Segmented Switcher (Hidden on Desktop) */}
+        <div
+          className={styles.mobileTabSwitcher}
+          role="tablist"
+          aria-label="Comparar enfoque tradicional vs Vanguardik"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === "vanguard"}
+            onClick={() => setMobileTab("vanguard")}
+            className={`${styles.mobileSwitchBtn} ${
+              mobileTab === "vanguard" ? styles.mobileSwitchActiveVanguard : ""
+            }`}
+          >
+            ⚡ Con {siteConfig.name}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === "legacy"}
+            onClick={() => setMobileTab("legacy")}
+            className={`${styles.mobileSwitchBtn} ${
+              mobileTab === "legacy" ? styles.mobileSwitchActiveLegacy : ""
+            }`}
+          >
+            ✕ Tradicional
+          </button>
+        </div>
+
         {/* Before vs After Matrix */}
         <div className={styles.comparisonGrid}>
           {/* Left: Traditional Manual Bottlenecks */}
           <motion.div
-            className={styles.legacyCard}
+            className={`${styles.legacyCard} ${
+              mobileTab !== "legacy" ? styles.cardHiddenMobile : ""
+            }`}
             initial={{ opacity: 0, x: -24 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, amount: 0.25 }}
@@ -142,7 +176,9 @@ export const WorkflowComparison: React.FC = () => {
 
           {/* Right: Vanguardik Automated Ecosystem */}
           <motion.div
-            className={styles.vanguardCard}
+            className={`${styles.vanguardCard} ${
+              mobileTab !== "vanguard" ? styles.cardHiddenMobile : ""
+            }`}
             initial={{ opacity: 0, x: 24 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, amount: 0.25 }}
@@ -190,6 +226,9 @@ export const WorkflowComparison: React.FC = () => {
             <h3 className={styles.pipelineTitle}>
               De la Idea a Producción en Semanas, No Meses
             </h3>
+            <span className={styles.mobileSwipeHint} aria-hidden="true">
+              Deslizá los pasos →
+            </span>
           </div>
 
           <div className={styles.stepsGrid}>

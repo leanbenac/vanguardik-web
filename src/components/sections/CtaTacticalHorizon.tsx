@@ -171,6 +171,13 @@ export const CtaTacticalHorizon: React.FC<CtaTacticalHorizonProps> = ({
     worldGroup.add(particles);
 
     // 6. Interactive Mouse Parallax
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    const canHover = window.matchMedia(
+      "(hover: hover) and (pointer: fine)"
+    ).matches;
+
     let targetRotY = 0;
     let targetRotX = 0.36;
 
@@ -182,10 +189,13 @@ export const CtaTacticalHorizon: React.FC<CtaTacticalHorizonProps> = ({
       targetRotY = nx * 0.22;
       targetRotX = 0.36 + ny * 0.12;
     };
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    if (canHover && !prefersReducedMotion) {
+      window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    }
 
-    // 7. Visibility Observer (Zero CPU when off-screen)
+    // 7. Visibility & Tab-Hidden Observers (Zero CPU when off-screen or hidden)
     let isVisible = false;
+    let isTabHidden = document.hidden;
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
@@ -194,6 +204,11 @@ export const CtaTacticalHorizon: React.FC<CtaTacticalHorizonProps> = ({
     );
     observer.observe(section);
 
+    const handleVisibilityChange = () => {
+      isTabHidden = document.hidden;
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     const handleResize = () => {
       if (!section) return;
       const w = section.clientWidth || window.innerWidth;
@@ -201,16 +216,28 @@ export const CtaTacticalHorizon: React.FC<CtaTacticalHorizonProps> = ({
       camera.aspect = w / Math.max(h, 1);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (prefersReducedMotion) {
+        renderer.render(scene, camera);
+      }
     };
     window.addEventListener("resize", handleResize, { passive: true });
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(section);
 
     // 8. Animation Loop
-    let animId: number;
+    let animId = 0;
     let lastTime = performance.now();
+
+    if (prefersReducedMotion) {
+      renderer.render(scene, camera);
+    }
 
     const animate = (now: number) => {
       animId = requestAnimationFrame(animate);
-      if (!isVisible) return;
+      if (!isVisible || isTabHidden) {
+        lastTime = now;
+        return;
+      }
 
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
@@ -250,12 +277,18 @@ export const CtaTacticalHorizon: React.FC<CtaTacticalHorizonProps> = ({
       renderer.render(scene, camera);
     };
 
-    animId = requestAnimationFrame(animate);
+    if (!prefersReducedMotion) {
+      animId = requestAnimationFrame(animate);
+    }
 
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId) cancelAnimationFrame(animId);
       observer.disconnect();
-      window.removeEventListener("mousemove", handleMouseMove);
+      resizeObserver.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (canHover && !prefersReducedMotion) {
+        window.removeEventListener("mousemove", handleMouseMove);
+      }
       window.removeEventListener("resize", handleResize);
 
       funnelGeo.dispose();

@@ -17,6 +17,7 @@ export const ServiceHologram3D: React.FC<ServiceHologram3DProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const renderStaticRef = useRef<(() => void) | null>(null);
   const stateRef = useRef({
     serviceId,
     accentColor,
@@ -31,6 +32,7 @@ export const ServiceHologram3D: React.FC<ServiceHologram3DProps> = ({
     stateRef.current.accentColor = accentColor;
     stateRef.current.burstFactor = 3.6;
     stateRef.current.currentScale = 0.62;
+    renderStaticRef.current?.();
   }, [serviceId, accentColor, simRunKey]);
 
   useEffect(() => {
@@ -220,8 +222,9 @@ export const ServiceHologram3D: React.FC<ServiceHologram3DProps> = ({
       rootGroup.add(group);
     }
 
-    // Pause WebGL when off-screen
+    // Pause WebGL when off-screen or tab is hidden
     let isVisible = false;
+    let isTabHidden = document.hidden;
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
@@ -230,7 +233,19 @@ export const ServiceHologram3D: React.FC<ServiceHologram3DProps> = ({
     );
     observer.observe(container);
 
-    // Interactive Silky Mouse Parallax on the 3D Sculpture
+    const handleVisibilityChange = () => {
+      isTabHidden = document.hidden;
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    const canHover = window.matchMedia(
+      "(hover: hover) and (pointer: fine)"
+    ).matches;
+
+    // Interactive Silky Mouse Parallax on the 3D Sculpture (desktop/pointer only)
     let mouseTargetX = 0;
     let mouseTargetY = 0;
     let currentMouseX = 0;
@@ -253,7 +268,28 @@ export const ServiceHologram3D: React.FC<ServiceHologram3DProps> = ({
       }
     };
 
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    if (canHover && !prefersReducedMotion) {
+      window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    }
+
+    const renderStaticFrame = () => {
+      const st = stateRef.current;
+      const targetColor = new THREE.Color(st.accentColor);
+      primaryMat.color.copy(targetColor);
+      pointsMat.color.copy(targetColor);
+
+      Object.entries(sculptures).forEach(([id, grp]) => {
+        grp.visible = id === st.serviceId;
+      });
+      if (!sculptures[st.serviceId]) {
+        sculptures["browser-extensions"].visible = true;
+      }
+
+      rootGroup.position.y = 0;
+      rootGroup.scale.setScalar(1);
+      rootGroup.rotation.set(0.14, 0.45, 0);
+      renderer.render(scene, camera);
+    };
 
     const handleResize = () => {
       if (!container) return;
@@ -262,15 +298,25 @@ export const ServiceHologram3D: React.FC<ServiceHologram3DProps> = ({
       camera.aspect = w / Math.max(h, 1);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (prefersReducedMotion) {
+        renderStaticFrame();
+      }
     };
     window.addEventListener("resize", handleResize, { passive: true });
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
 
-    let animId: number;
+    let animId = 0;
     let lastTime = performance.now();
+
+    if (prefersReducedMotion) {
+      renderStaticRef.current = renderStaticFrame;
+      renderStaticFrame();
+    }
 
     const animate = (now: number) => {
       animId = requestAnimationFrame(animate);
-      if (!isVisible) {
+      if (!isVisible || isTabHidden) {
         lastTime = now;
         return;
       }
@@ -311,12 +357,19 @@ export const ServiceHologram3D: React.FC<ServiceHologram3DProps> = ({
       renderer.render(scene, camera);
     };
 
-    animId = requestAnimationFrame(animate);
+    if (!prefersReducedMotion) {
+      animId = requestAnimationFrame(animate);
+    }
 
     return () => {
-      cancelAnimationFrame(animId);
+      renderStaticRef.current = null;
+      if (animId) cancelAnimationFrame(animId);
       observer.disconnect();
-      window.removeEventListener("mousemove", handleMouseMove);
+      resizeObserver.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (canHover && !prefersReducedMotion) {
+        window.removeEventListener("mousemove", handleMouseMove);
+      }
       window.removeEventListener("resize", handleResize);
       geometriesToDispose.forEach((g) => g.dispose());
       primaryMat.dispose();

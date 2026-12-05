@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import { Navbar } from "@/components/layout/Navbar";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { TechMarquee } from "@/components/sections/TechMarquee";
@@ -12,8 +13,13 @@ import { StatementBanner } from "@/components/sections/StatementBanner";
 import { RoiSimulator } from "@/components/sections/RoiSimulator";
 import { SecurityArchitecture } from "@/components/sections/SecurityArchitecture";
 import { FaqAndCta } from "@/components/sections/FaqAndCta";
-import { InquiryDrawer } from "@/components/sections/InquiryDrawer";
 import { Footer } from "@/components/layout/Footer";
+
+const InquiryDrawer = dynamic(
+  () =>
+    import("@/components/sections/InquiryDrawer").then((m) => m.InquiryDrawer),
+  { ssr: false }
+);
 
 export const HomeClient: React.FC = () => {
   const [inquiryOpen, setInquiryOpen] = useState(false);
@@ -49,12 +55,14 @@ export const HomeClient: React.FC = () => {
       </main>
       <Footer />
 
-      <InquiryDrawer
-        key={selectedService || "default"}
-        isOpen={inquiryOpen}
-        onClose={handleCloseInquiry}
-        initialService={selectedService}
-      />
+      {inquiryOpen && (
+        <InquiryDrawer
+          key={selectedService || "default"}
+          isOpen={inquiryOpen}
+          onClose={handleCloseInquiry}
+          initialService={selectedService}
+        />
+      )}
     </>
   );
 };

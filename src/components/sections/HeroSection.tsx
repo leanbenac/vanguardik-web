@@ -301,6 +301,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenInquiry }) => {
   });
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      return;
+    }
     const rect = e.currentTarget.getBoundingClientRect();
     mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
     mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
@@ -313,26 +316,45 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenInquiry }) => {
 
   // Staggered cinematic entrance animation triggers when user scrolls into the section
   const [servicesInView, setServicesInView] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (smoothScroll.get() > 0.28) {
-      setServicesInView(true);
-    }
-    const unsub = smoothScroll.on("change", (v) => {
-      if (v > 0.28 && !servicesInView) {
+    const mq = window.matchMedia("(max-width: 768px)");
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    const triggerAt = isMobileViewport ? 0.2 : 0.28;
+    const rafId = requestAnimationFrame(() => {
+      if (smoothScroll.get() > triggerAt) {
         setServicesInView(true);
-      } else if (v < 0.12 && servicesInView) {
-        setServicesInView(false);
       }
     });
-    return () => unsub();
-  }, [smoothScroll, servicesInView]);
+    const unsub = smoothScroll.on("change", (v) => {
+      if (v > triggerAt) {
+        setServicesInView((prev) => (prev ? prev : true));
+      } else if (v < 0.1) {
+        setServicesInView((prev) => (prev ? false : prev));
+      }
+    });
+    return () => {
+      cancelAnimationFrame(rafId);
+      unsub();
+    };
+  }, [smoothScroll, isMobileViewport]);
 
   const titleMotionProps = {
     initial: shouldReduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 22 },
     animate: servicesInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 22 },
-    transition: { duration: 0.9, delay: 0.08, ease: [0.16, 1, 0.3, 1] as const },
+    transition: {
+      duration: isMobileViewport ? 0.5 : 0.9,
+      delay: isMobileViewport ? 0.04 : 0.08,
+      ease: [0.16, 1, 0.3, 1] as const,
+    },
   };
 
   const getCardMotionProps = (idx: number) => {
@@ -344,13 +366,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenInquiry }) => {
       };
     }
     return {
-      initial: { opacity: 0, y: 45, scale: 0.97 },
+      initial: { opacity: 0, y: isMobileViewport ? 24 : 45, scale: 0.97 },
       animate: servicesInView
         ? { opacity: 1, y: 0, scale: 1 }
-        : { opacity: 0, y: 45, scale: 0.97 },
+        : { opacity: 0, y: isMobileViewport ? 24 : 45, scale: 0.97 },
       transition: {
-        duration: 1.15,
-        delay: 0.16 + idx * 0.16,
+        duration: isMobileViewport ? 0.55 : 1.15,
+        delay: isMobileViewport ? 0.06 + idx * 0.08 : 0.16 + idx * 0.16,
         ease: [0.16, 1, 0.3, 1] as const,
       },
     };

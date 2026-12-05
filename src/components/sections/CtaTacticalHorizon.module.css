@@ -111,7 +111,16 @@
 
 @media (max-width: 540px) {
   .ctaSection {
-    padding: 72px 0 80px;
+    padding: 48px 0 56px;
+  }
+
+  .ctaCopy {
+    gap: 14px;
+  }
+
+  .ctaDesc {
+    font-size: 14.5px;
+    line-height: 1.55;
   }
 
   .ctaPrimaryBtn {

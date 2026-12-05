@@ -303,16 +303,81 @@
 }
 
 @media (max-width: 860px) {
+  .section {
+    padding: 56px 0;
+  }
   .caseCard {
-    padding: 26px 20px;
+    padding: 24px 18px;
   }
   .metricsRow {
-    grid-template-columns: 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 14px 12px;
+    margin-bottom: 18px;
+  }
+  .metricValue {
+    font-size: 1.4rem;
   }
   .caseFooter {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
+    align-items: stretch;
+    gap: 14px;
+    padding-top: 16px;
+  }
+  .actionBtn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .section {
+    padding: 44px 0;
+  }
+  .header {
+    margin-bottom: 18px;
+  }
+  .carouselControlsBar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .slideTabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .slideTabs::-webkit-scrollbar {
+    display: none;
+  }
+  .slideTabBtn {
+    flex-shrink: 0;
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+  .arrowGroup {
+    justify-content: flex-end;
+  }
+  .caseCard {
+    padding: 20px 15px;
+  }
+  .caseTagline {
+    font-size: 0.92rem;
+    margin-bottom: 16px;
+  }
+  .metricsRow {
+    gap: 6px;
+    padding: 12px 6px;
+    margin-bottom: 16px;
+  }
+  .metricValue {
+    font-size: 1.2rem;
+  }
+  .metricLabel {
+    font-size: 9.5px;
+    letter-spacing: 0.03em;
   }
 }

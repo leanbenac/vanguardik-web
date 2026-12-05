@@ -197,18 +197,34 @@
 }
 
 @media (max-width: 768px) {
+  .footer {
+    padding: 40px 0 24px;
+    margin-top: 16px;
+  }
+
   .footerGrid {
-    grid-template-columns: 1fr;
-    gap: 36px;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 16px;
+    margin-bottom: 28px;
   }
 
   .brandCol {
+    grid-column: 1 / -1;
     max-width: none;
+  }
+
+  .columnTitle {
+    margin-bottom: 12px;
+  }
+
+  .linkList {
+    gap: 9px;
   }
 
   .bottomBar {
     flex-direction: column;
     align-items: flex-start;
-    gap: 16px;
+    gap: 14px;
+    padding-top: 20px;
   }
 }

@@ -234,7 +234,14 @@ export const SecurityVault3D: React.FC<SecurityVault3DProps> = ({ scrollProgress
     const pulsePoints = new THREE.Points(pulseGeo, pulseMat);
     masterGroup.add(pulsePoints);
 
-    // 7. Parallax Interactivo con el Mouse
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    const canHover = window.matchMedia(
+      "(hover: hover) and (pointer: fine)"
+    ).matches;
+
+    // 7. Parallax Interactivo con el Mouse (solo desktop/pointer)
     let targetRotY = 0;
     let targetRotX = 0;
 
@@ -245,10 +252,13 @@ export const SecurityVault3D: React.FC<SecurityVault3DProps> = ({ scrollProgress
       targetRotY = nx * 0.32;
       targetRotX = -ny * 0.22;
     };
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    if (canHover && !prefersReducedMotion) {
+      window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    }
 
-    // 8. Visibility Observer
+    // 8. Visibility & Tab-Hidden Observers
     let isVisible = false;
+    let isTabHidden = document.hidden;
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
@@ -256,6 +266,11 @@ export const SecurityVault3D: React.FC<SecurityVault3DProps> = ({ scrollProgress
       { threshold: 0.05 }
     );
     observer.observe(container);
+
+    const handleVisibilityChange = () => {
+      isTabHidden = document.hidden;
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     const handleResize = () => {
       if (!container) return;
@@ -266,17 +281,45 @@ export const SecurityVault3D: React.FC<SecurityVault3DProps> = ({ scrollProgress
       camera.aspect = width / Math.max(height, 1);
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
+      if (prefersReducedMotion) {
+        renderer.render(scene, camera);
+      }
     };
     window.addEventListener("resize", handleResize, { passive: true });
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
 
     // 9. Bucle de Animación con Scrollytelling de Ensamblaje en 3D
-    let animId: number;
+    let animId = 0;
     let lastTime = performance.now();
-    let currentScroll = 0;
+    let currentScroll = prefersReducedMotion ? 1 : 0;
+
+    if (prefersReducedMotion) {
+      camera.position.set(0, 0.4, 7.8);
+      masterGroup.rotation.set(0.06, 0.15, 0);
+      outerRingMesh.scale.set(1, 1, 1);
+      outerDomeMesh.scale.setScalar(1);
+      outerRingMat.opacity = 0.72;
+      outerDomeMat.opacity = 0.28;
+      midShieldMesh.scale.setScalar(1);
+      midRingMesh.scale.set(1, 1, 1);
+      midShieldMat.opacity = 0.5;
+      midRingMat.opacity = 0.75;
+      innerShieldMesh.scale.setScalar(1);
+      innerShieldMat.opacity = 0.6;
+      coreMesh.scale.setScalar(1);
+      coreMat.opacity = 0.95;
+      connectorMat.opacity = 0.45;
+      pulseMat.opacity = 0.95;
+      renderer.render(scene, camera);
+    }
 
     const animate = (now: number) => {
       animId = requestAnimationFrame(animate);
-      if (!isVisible) return;
+      if (!isVisible || isTabHidden) {
+        lastTime = now;
+        return;
+      }
 
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
@@ -373,12 +416,18 @@ export const SecurityVault3D: React.FC<SecurityVault3DProps> = ({ scrollProgress
       renderer.render(scene, camera);
     };
 
-    animId = requestAnimationFrame(animate);
+    if (!prefersReducedMotion) {
+      animId = requestAnimationFrame(animate);
+    }
 
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId) cancelAnimationFrame(animId);
       observer.disconnect();
-      window.removeEventListener("mousemove", handleMouseMove);
+      resizeObserver.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (canHover && !prefersReducedMotion) {
+        window.removeEventListener("mousemove", handleMouseMove);
+      }
       window.removeEventListener("resize", handleResize);
 
       disposables.forEach((item) => item.dispose());

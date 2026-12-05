@@ -9,6 +9,7 @@ import {
   useMotionValue,
   useVelocity,
   useAnimationFrame,
+  useReducedMotion,
 } from "framer-motion";
 import styles from "./TechMarquee.module.css";
 
@@ -146,6 +147,7 @@ function wrap(min: number, max: number, v: number): number {
 
 export const TechMarquee: React.FC = () => {
   const [isHovered, setIsHovered] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
   const baseX = useMotionValue(0);
   const { scrollY } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
@@ -165,6 +167,8 @@ export const TechMarquee: React.FC = () => {
   const x = useTransform(baseX, (v) => `${wrap(-50, 0, v)}%`);
 
   useAnimationFrame((_t, delta) => {
+    if (shouldReduceMotion) return;
+
     // Delta in seconds, capped to prevent jumps on tab focus
     const dt = Math.min(delta / 1000, 0.05);
 

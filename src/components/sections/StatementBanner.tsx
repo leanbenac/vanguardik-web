@@ -84,6 +84,11 @@ export const StatementBanner: React.FC = () => {
 
     let animationId = 0;
     let isVisible = true;
+    let isTabHidden = document.hidden;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
 
     const resize = () => {
       if (!canvas) return;
@@ -102,6 +107,26 @@ export const StatementBanner: React.FC = () => {
       hue: Math.random() > 0.45 ? "6, 182, 212" : "99, 102, 241",
     }));
 
+    const drawParticles = (advance: boolean) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (const p of particles) {
+        if (advance) {
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.y < -10) p.y = canvas.height + 10;
+          if (p.x < -10) p.x = canvas.width + 10;
+          if (p.x > canvas.width + 10) p.x = -10;
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${p.hue}, ${p.alpha})`;
+        ctx.fill();
+      }
+    };
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
@@ -110,33 +135,36 @@ export const StatementBanner: React.FC = () => {
     );
     observer.observe(canvas);
 
+    const handleVisibilityChange = () => {
+      isTabHidden = document.hidden;
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     const render = () => {
       animationId = requestAnimationFrame(render);
-      if (!isVisible) return;
+      if (!isVisible || isTabHidden) return;
+      drawParticles(true);
+    };
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      for (const p of particles) {
-        p.x += p.vx;
-        p.y += p.vy;
-
-        if (p.y < -10) p.y = canvas.height + 10;
-        if (p.x < -10) p.x = canvas.width + 10;
-        if (p.x > canvas.width + 10) p.x = -10;
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${p.hue}, ${p.alpha})`;
-        ctx.fill();
+    const handleResize = () => {
+      resize();
+      if (prefersReducedMotion) {
+        drawParticles(false);
       }
     };
-    render();
 
-    window.addEventListener("resize", resize);
+    if (prefersReducedMotion) {
+      drawParticles(false);
+    } else {
+      render();
+    }
+
+    window.addEventListener("resize", handleResize);
     return () => {
-      cancelAnimationFrame(animationId);
+      if (animationId) cancelAnimationFrame(animationId);
       observer.disconnect();
-      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("resize", handleResize);
     };
   }, []);
 

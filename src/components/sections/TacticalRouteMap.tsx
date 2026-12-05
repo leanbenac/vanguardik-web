@@ -1,8 +1,16 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import {
+  animate,
+  motion,
+  useInView,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import styles from "./TacticalRouteMap.module.css";
 
 /**
@@ -16,6 +24,15 @@ import styles from "./TacticalRouteMap.module.css";
 export const TacticalRouteMap: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [isCompactMobile, setIsCompactMobile] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 640px)");
+    const update = () => setIsCompactMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   // Start tracking slightly before the pin locks so the entrance is silky smooth
   const { scrollYProgress } = useScroll({
@@ -29,23 +46,50 @@ export const TacticalRouteMap: React.FC = () => {
     mass: 0.4,
   });
 
+  const drivenProgress = useMotionValue(0);
+  const isInView = useInView(sectionRef, { once: true, amount: 0.25 });
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      drivenProgress.set(1);
+      return;
+    }
+
+    if (isCompactMobile) {
+      if (isInView) {
+        const controls = animate(drivenProgress, 1, {
+          duration: 1.3,
+          ease: [0.16, 1, 0.3, 1],
+        });
+        return () => controls.stop();
+      }
+      return;
+    }
+
+    drivenProgress.set(smoothProgress.get());
+    const unsub = smoothProgress.on("change", (v) => {
+      drivenProgress.set(v);
+    });
+    return () => unsub();
+  }, [isCompactMobile, isInView, smoothProgress, drivenProgress]);
+
   // Self-drawing SVG route arc (pathLength 0 -> 1 is hardware-accelerated in Framer Motion)
-  const arcPathLength = useTransform(smoothProgress, [0.02, 0.88], [0, 1]);
+  const arcPathLength = useTransform(drivenProgress, [0.02, 0.88], [0, 1]);
 
   // Waypoint opacities & subtle Y lift (NO CSS transition conflict!)
-  const wp1Opacity = useTransform(smoothProgress, [0.02, 0.18], [0.18, 1]);
-  const wp1Y = useTransform(smoothProgress, [0.02, 0.18], [10, 0]);
+  const wp1Opacity = useTransform(drivenProgress, [0.02, 0.18], [0.18, 1]);
+  const wp1Y = useTransform(drivenProgress, [0.02, 0.18], [10, 0]);
 
-  const wp2Opacity = useTransform(smoothProgress, [0.28, 0.48], [0.18, 1]);
-  const wp2Y = useTransform(smoothProgress, [0.28, 0.48], [10, 0]);
+  const wp2Opacity = useTransform(drivenProgress, [0.28, 0.48], [0.18, 1]);
+  const wp2Y = useTransform(drivenProgress, [0.28, 0.48], [10, 0]);
 
-  const wp3Opacity = useTransform(smoothProgress, [0.58, 0.78], [0.18, 1]);
-  const wp3Y = useTransform(smoothProgress, [0.58, 0.78], [10, 0]);
+  const wp3Opacity = useTransform(drivenProgress, [0.58, 0.78], [0.18, 1]);
+  const wp3Y = useTransform(drivenProgress, [0.58, 0.78], [10, 0]);
 
   // 3-Line Kinetic Lede subtle scroll-linked parallax & reveal
-  const ledeLine1X = useTransform(smoothProgress, [0, 0.22], [-18, 0]);
-  const ledeLine2X = useTransform(smoothProgress, [0.04, 0.28], [-24, 0]);
-  const ledeLine3X = useTransform(smoothProgress, [0.08, 0.34], [-30, 0]);
+  const ledeLine1X = useTransform(drivenProgress, [0, 0.22], [-18, 0]);
+  const ledeLine2X = useTransform(drivenProgress, [0.04, 0.28], [-24, 0]);
+  const ledeLine3X = useTransform(drivenProgress, [0.08, 0.34], [-30, 0]);
 
   // Three.js 3D Topographic Wireframe Terrain & Waypoint Beacons (Silky 60/120fps)
   useEffect(() => {
@@ -199,6 +243,7 @@ export const TacticalRouteMap: React.FC = () => {
     beaconMats.push(packetMat);
 
     let isVisible = false;
+    let isTabHidden = document.hidden;
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
@@ -207,24 +252,53 @@ export const TacticalRouteMap: React.FC = () => {
     );
     observer.observe(section);
 
+    const handleVisibilityChange = () => {
+      isTabHidden = document.hidden;
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
     const handleResize = () => {
-      const w = section.clientWidth || window.innerWidth;
-      const h = window.innerHeight;
+      const parent = canvas.parentElement;
+      const w = parent?.clientWidth || section.clientWidth || window.innerWidth;
+      const h = parent?.clientHeight || window.innerHeight;
       camera.aspect = w / Math.max(h, 1);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (prefersReducedMotion) {
+        renderer.render(scene, camera);
+      }
     };
     window.addEventListener("resize", handleResize, { passive: true });
+    const resizeObserver = canvas.parentElement
+      ? new ResizeObserver(handleResize)
+      : null;
+    if (resizeObserver && canvas.parentElement) {
+      resizeObserver.observe(canvas.parentElement);
+    }
 
-    let animId: number;
-    let smoothedScroll = 0;
+    let animId = 0;
+    let smoothedScroll = prefersReducedMotion ? 1 : 0;
 
-    const animate = (now: number) => {
-      animId = requestAnimationFrame(animate);
-      if (!isVisible) return;
+    if (prefersReducedMotion) {
+      camera.position.z = 9.4 - 3.6;
+      camera.position.y = 3.7 - 0.75;
+      camera.position.x = -1.5 + 1.3;
+      camera.lookAt(1.6, -0.35, -1.3);
+      worldGroup.rotation.y = -0.28 + 0.58;
+      packetMesh.position.copy(curve3D.getPointAt(0.85));
+      renderer.render(scene, camera);
+    }
+
+    const renderFrame = (now: number) => {
+      animId = requestAnimationFrame(renderFrame);
+      if (!isVisible || isTabHidden) return;
 
       const t = now * 0.001;
-      const targetS = Math.max(0, Math.min(1, scrollYProgress.get()));
+      const targetS = Math.max(0, Math.min(1, drivenProgress.get()));
       // Internal frame-rate independent lerp so camera never stutters
       smoothedScroll += (targetS - smoothedScroll) * 0.085;
 
@@ -251,11 +325,15 @@ export const TacticalRouteMap: React.FC = () => {
       renderer.render(scene, camera);
     };
 
-    animId = requestAnimationFrame(animate);
+    if (!prefersReducedMotion) {
+      animId = requestAnimationFrame(renderFrame);
+    }
 
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId) cancelAnimationFrame(animId);
       observer.disconnect();
+      resizeObserver?.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("resize", handleResize);
       planeGeo.dispose();
       terrainMat.dispose();
@@ -263,7 +341,7 @@ export const TacticalRouteMap: React.FC = () => {
       beaconMats.forEach((m) => m.dispose());
       renderer.dispose();
     };
-  }, [scrollYProgress]);
+  }, [drivenProgress]);
 
   return (
     <section

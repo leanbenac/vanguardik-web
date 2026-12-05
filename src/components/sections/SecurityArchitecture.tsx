@@ -1,7 +1,16 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import dynamic from "next/dynamic";
+import {
+  animate,
+  motion,
+  useInView,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import {
   ShieldAlert,
   Lock,
@@ -12,13 +21,29 @@ import {
   ShieldCheck,
   CheckCircle2,
 } from "lucide-react";
-import { SecurityVault3D } from "@/components/effects/SecurityVault3D";
 import styles from "./SecurityArchitecture.module.css";
+
+const SecurityVault3D = dynamic(
+  () =>
+    import("@/components/effects/SecurityVault3D").then(
+      (m) => m.SecurityVault3D
+    ),
+  { ssr: false }
+);
 
 export const SecurityArchitecture: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const [activeStep, setActiveStep] = useState<number>(1);
   const [hudText, setHudText] = useState<string>("Capa 01 · Perímetro Activo");
+  const [isCompactMobile, setIsCompactMobile] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 640px)");
+    const update = () => setIsCompactMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   // Track scroll travel across the 220vh track
   const { scrollYProgress } = useScroll({
@@ -32,21 +57,48 @@ export const SecurityArchitecture: React.FC = () => {
     mass: 0.4,
   });
 
-  // Animated SVG laser conduit connecting Node 1 -> Node 2 -> Node 3
-  const laserPathLength = useTransform(smoothProgress, [0.08, 0.82], [0, 1]);
-
-  // Sequential node opacity and subtle slide-in lifts
-  const node1Opacity = useTransform(smoothProgress, [0, 0.22], [0.65, 1]);
-  const node1Y = useTransform(smoothProgress, [0, 0.22], [8, 0]);
-
-  const node2Opacity = useTransform(smoothProgress, [0.22, 0.52], [0.45, 1]);
-  const node2Y = useTransform(smoothProgress, [0.22, 0.52], [8, 0]);
-
-  const node3Opacity = useTransform(smoothProgress, [0.55, 0.85], [0.45, 1]);
-  const node3Y = useTransform(smoothProgress, [0.55, 0.85], [8, 0]);
+  const drivenProgress = useMotionValue(0);
+  const isInView = useInView(sectionRef, { once: true, amount: 0.25 });
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      drivenProgress.set(1);
+      return;
+    }
+
+    if (isCompactMobile) {
+      if (isInView) {
+        const controls = animate(drivenProgress, 1, {
+          duration: 1.5,
+          ease: [0.16, 1, 0.3, 1],
+        });
+        return () => controls.stop();
+      }
+      return;
+    }
+
+    drivenProgress.set(smoothProgress.get());
     const unsub = smoothProgress.on("change", (v) => {
+      drivenProgress.set(v);
+    });
+    return () => unsub();
+  }, [isCompactMobile, isInView, smoothProgress, drivenProgress]);
+
+  // Animated SVG laser conduit connecting Node 1 -> Node 2 -> Node 3
+  const laserPathLength = useTransform(drivenProgress, [0.08, 0.82], [0, 1]);
+
+  // Sequential node opacity and subtle slide-in lifts
+  const node1Opacity = useTransform(drivenProgress, [0, 0.22], [0.65, 1]);
+  const node1Y = useTransform(drivenProgress, [0, 0.22], [8, 0]);
+
+  const node2Opacity = useTransform(drivenProgress, [0.22, 0.52], [0.45, 1]);
+  const node2Y = useTransform(drivenProgress, [0.22, 0.52], [8, 0]);
+
+  const node3Opacity = useTransform(drivenProgress, [0.55, 0.85], [0.45, 1]);
+  const node3Y = useTransform(drivenProgress, [0.55, 0.85], [8, 0]);
+
+  useEffect(() => {
+    const unsub = drivenProgress.on("change", (v) => {
       if (v < 0.36) {
         setActiveStep(1);
         setHudText("Capa 01 · Perímetro Conectado");
@@ -59,7 +111,7 @@ export const SecurityArchitecture: React.FC = () => {
       }
     });
     return () => unsub();
-  }, [smoothProgress]);
+  }, [drivenProgress]);
 
   return (
     <section
@@ -70,7 +122,7 @@ export const SecurityArchitecture: React.FC = () => {
     >
       <div className={styles.securityPin}>
         {/* Fullscreen Three.js WebGL Security Vault Assembly */}
-        <SecurityVault3D scrollProgress={smoothProgress} />
+        <SecurityVault3D scrollProgress={drivenProgress} />
 
         {/* Ambient Darkened Scrim */}
         <div className={styles.securityScrim} aria-hidden="true" />

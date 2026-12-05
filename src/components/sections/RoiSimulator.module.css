@@ -303,18 +303,83 @@
 }
 
 @media (max-width: 900px) {
+  .section {
+    padding: 48px 0;
+  }
+
   .grid {
     grid-template-columns: 1fr;
-    gap: 32px;
+    gap: 20px;
   }
 
   .cardWrapper {
-    padding: 36px 24px;
+    padding: 28px 18px;
   }
 }
 
 @media (max-width: 540px) {
+  .section {
+    padding: 40px 0;
+  }
+
+  .header {
+    margin-bottom: 20px;
+  }
+
+  .cardWrapper {
+    padding: 20px 14px;
+  }
+
+  .controlsCol {
+    gap: 12px;
+  }
+
+  .controlGroup {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .controlLabelRow {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .slider::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  .slider::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  .resultsCol {
+    padding: 16px 14px;
+    gap: 14px;
+  }
+
   .metricCardsGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .metricCard {
+    padding: 12px 10px;
+    gap: 4px;
+  }
+
+  .metricLabel {
+    font-size: 10px;
+  }
+
+  .metricBigGreen,
+  .metricBigCyan {
+    font-size: 1.32rem;
+  }
+
+  .ctaBtn {
+    width: 100%;
+    padding: 13px 16px;
   }
 }

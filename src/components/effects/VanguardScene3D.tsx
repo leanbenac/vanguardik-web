@@ -259,8 +259,9 @@ export const VanguardScene3D: React.FC<VanguardScene3DProps> = ({
     const particleSystem = new THREE.Points(particleGeo, particleMat);
     scene.add(particleSystem);
 
-    // 6. Visibility Observer (Pause WebGL when scrolled off-screen)
+    // 6. Visibility & Tab-Hidden Observers (Pause WebGL when off-screen or tab hidden)
     let isVisible = true;
+    let isTabHidden = document.hidden;
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
@@ -268,6 +269,15 @@ export const VanguardScene3D: React.FC<VanguardScene3DProps> = ({
       { threshold: 0.01 }
     );
     observer.observe(container);
+
+    const handleVisibilityChange = () => {
+      isTabHidden = document.hidden;
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
 
     // 7. Responsive Resize Handler
     const handleResize = () => {
@@ -279,18 +289,28 @@ export const VanguardScene3D: React.FC<VanguardScene3DProps> = ({
       camera.aspect = newAspect;
       camera.updateProjectionMatrix();
       renderer.setSize(newW, newH);
+      if (prefersReducedMotion) {
+        renderer.render(scene, camera);
+      }
     };
     window.addEventListener("resize", handleResize, { passive: true });
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
 
     // 8. Animation Loop (Synchronized with Scroll Z-Dive & Mouse Frustum)
-    let animFrameId: number;
+    let animFrameId = 0;
     let lastTime = performance.now();
     let smoothCamX = 0;
     let smoothCamY = 0;
 
+    if (prefersReducedMotion) {
+      camera.lookAt(0, 0, -4);
+      renderer.render(scene, camera);
+    }
+
     const animate = (now: number) => {
       animFrameId = requestAnimationFrame(animate);
-      if (!isVisible) {
+      if (!isVisible || isTabHidden) {
         lastTime = now;
         return;
       }
@@ -411,11 +431,15 @@ export const VanguardScene3D: React.FC<VanguardScene3DProps> = ({
       renderer.render(scene, camera);
     };
 
-    animFrameId = requestAnimationFrame(animate);
+    if (!prefersReducedMotion) {
+      animFrameId = requestAnimationFrame(animate);
+    }
 
     return () => {
-      cancelAnimationFrame(animFrameId);
+      if (animFrameId) cancelAnimationFrame(animFrameId);
       observer.disconnect();
+      resizeObserver.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("resize", handleResize);
 
       outerGeo.dispose();

@@ -82,11 +82,25 @@
 
 @media (max-width: 768px) {
   .statement {
-    min-height: 60vh;
-    padding: 84px 16px;
+    min-height: 36vh;
+    padding: 48px 16px;
   }
 
   .statementLine {
-    letter-spacing: 0.1em;
+    font-size: clamp(1.55rem, 6.4vw, 2.4rem);
+    letter-spacing: 0.09em;
+    line-height: 1.12;
+  }
+}
+
+@media (max-width: 440px) {
+  .statement {
+    min-height: 32vh;
+    padding: 40px 14px;
+  }
+
+  .statementLine {
+    font-size: clamp(1.32rem, 6.2vw, 1.75rem);
+    letter-spacing: 0.06em;
   }
 }
