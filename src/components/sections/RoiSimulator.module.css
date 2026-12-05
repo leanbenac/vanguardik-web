@@ -55,8 +55,45 @@
 .controlsCol {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 18px;
   justify-content: center;
+}
+
+.presetsRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.presetBtn {
+  padding: 8px 10px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.presetBtn:hover {
+  color: var(--text-primary);
+  border-color: rgba(6, 182, 212, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.presetBtnActive {
+  color: #ffffff;
+  border-color: rgba(6, 182, 212, 0.65);
+  background: linear-gradient(
+    135deg,
+    rgba(99, 102, 241, 0.22),
+    rgba(6, 182, 212, 0.18)
+  );
+  box-shadow: 0 0 18px rgba(6, 182, 212, 0.22);
 }
 
 .controlGroup {
@@ -332,6 +369,15 @@
 
   .controlsCol {
     gap: 12px;
+  }
+
+  .presetsRow {
+    gap: 6px;
+  }
+
+  .presetBtn {
+    font-size: 11px;
+    padding: 7px 6px;
   }
 
   .controlGroup {

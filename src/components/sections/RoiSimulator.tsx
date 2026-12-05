@@ -9,6 +9,17 @@ interface RoiSimulatorProps {
   onTriggerInquiry: (details: string) => void;
 }
 
+const ROI_PRESETS = [
+  { id: "startup", label: "Startup (5)", team: 5, hours: 5, cost: 20 },
+  { id: "mid", label: "Equipo Medio (15)", team: 15, hours: 8, cost: 25 },
+  { id: "enterprise", label: "Enterprise (40)", team: 40, hours: 10, cost: 35 },
+] as const;
+
+function getSliderBackground(val: number, min: number, max: number): string {
+  const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+  return `linear-gradient(90deg, #6366f1 0%, #06b6d4 ${pct}%, rgba(255, 255, 255, 0.1) ${pct}%)`;
+}
+
 export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
   onTriggerInquiry,
 }) => {
@@ -63,6 +74,36 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
           <div className={styles.grid}>
             {/* Controls Column */}
             <div className={styles.controlsCol}>
+              {/* 1-Click Company Size Presets */}
+              <div
+                className={styles.presetsRow}
+                role="group"
+                aria-label="Presets rápidos de tamaño de equipo"
+              >
+                {ROI_PRESETS.map((preset) => {
+                  const isActive =
+                    teamSize === preset.team &&
+                    hoursPerWeek === preset.hours &&
+                    hourlyCost === preset.cost;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        setTeamSize(preset.team);
+                        setHoursPerWeek(preset.hours);
+                        setHourlyCost(preset.cost);
+                      }}
+                      className={`${styles.presetBtn} ${
+                        isActive ? styles.presetBtnActive : ""
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className={styles.controlGroup}>
                 <div className={styles.controlLabelRow}>
                   <label
@@ -84,6 +125,7 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
                   value={teamSize}
                   onChange={(e) => setTeamSize(Number(e.target.value))}
                   className={styles.slider}
+                  style={{ background: getSliderBackground(teamSize, 2, 80) }}
                 />
                 <div className={styles.sliderHints}>
                   <span>2 personas</span>
@@ -110,6 +152,9 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
                   value={hoursPerWeek}
                   onChange={(e) => setHoursPerWeek(Number(e.target.value))}
                   className={styles.slider}
+                  style={{
+                    background: getSliderBackground(hoursPerWeek, 2, 20),
+                  }}
                 />
                 <div className={styles.sliderHints}>
                   <span>2 hs</span>
@@ -136,6 +181,9 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
                   value={hourlyCost}
                   onChange={(e) => setHourlyCost(Number(e.target.value))}
                   className={styles.slider}
+                  style={{
+                    background: getSliderBackground(hourlyCost, 10, 100),
+                  }}
                 />
                 <div className={styles.sliderHints}>
                   <span>$10</span>

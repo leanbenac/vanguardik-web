@@ -103,6 +103,20 @@ button, input, textarea, select {
   font-family: inherit;
 }
 
+::selection {
+  background: rgba(6, 182, 212, 0.28);
+  color: #ffffff;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
 /* Reusable Utility Classes */
 .sr-only {
   position: absolute;

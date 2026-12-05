@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Mail, ArrowUpRight, ArrowUp } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Mail, ArrowUpRight, ArrowUp, Check, Copy } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { footerNav } from "@/config/navigation";
 import { VanguardLogo } from "@/components/ui/VanguardLogo";
@@ -38,6 +38,26 @@ const InstagramIcon = () => (
 );
 
 export const Footer: React.FC = () => {
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(siteConfig.contactEmail);
+      setCopied(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API unavailable (e.g. insecure context); mailto link remains available
+    }
+  };
+
   const scrollToTop = () => {
     if (typeof window !== "undefined") {
       if (window.__lenis) {
@@ -63,14 +83,29 @@ export const Footer: React.FC = () => {
             <p className={styles.tagline}>
               Ingeniería de software, extensiones corporativas y plataformas web ultrarrápidas para empresas de alto rendimiento.
             </p>
-            <a
-              href={`mailto:${siteConfig.contactEmail}`}
-              className={styles.emailLink}
-            >
-              <Mail size={15} />
-              <span>{siteConfig.contactEmail}</span>
-              <ArrowUpRight size={14} className={styles.emailArrow} />
-            </a>
+            <div className={styles.emailRow}>
+              <a
+                href={`mailto:${siteConfig.contactEmail}`}
+                className={styles.emailLink}
+              >
+                <Mail size={15} />
+                <span>{siteConfig.contactEmail}</span>
+                <ArrowUpRight size={14} className={styles.emailArrow} />
+              </a>
+
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className={`${styles.copyEmailBtn} ${
+                  copied ? styles.copyEmailBtnSuccess : ""
+                }`}
+                aria-label="Copiar email de contacto"
+                title="Copiar dirección de email"
+              >
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+                <span>{copied ? "Copiado" : "Copiar"}</span>
+              </button>
+            </div>
           </div>
 
           {/* Column 2: Servicios Modulares */}

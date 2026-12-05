@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Menu, X } from "lucide-react";
@@ -16,6 +16,7 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({ onOpenInquiry }) => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -26,8 +27,35 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenInquiry }) => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown, { passive: true });
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+    };
+  }, [mobileMenuOpen]);
+
   return (
     <header
+      ref={headerRef}
       className={`${styles.header} ${scrolled ? styles.headerScrolled : ""}`}
     >
       <div className={styles.navInner}>
@@ -59,8 +87,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenInquiry }) => {
             className={styles.ctaButton}
             aria-label="Abrir formulario de propuesta"
           >
-            <span>Iniciar Proyecto</span>
-            <ArrowRight size={16} />
+            <span className={styles.ctaLabelDesktop}>Iniciar Proyecto</span>
+            <span className={styles.ctaLabelMobile}>Cotizar</span>
+            <ArrowRight size={15} />
           </button>
 
           <button

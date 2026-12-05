@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   motion,
   AnimatePresence,
@@ -35,6 +35,7 @@ export const CaseStudyShowcase: React.FC<CaseStudyShowcaseProps> = ({
 }) => {
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [direction, setDirection] = useState<number>(1);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const total = caseStudiesCatalog.length;
   const study = caseStudiesCatalog[activeIndex] || caseStudiesCatalog[0];
@@ -80,6 +81,30 @@ export const CaseStudyShowcase: React.FC<CaseStudyShowcaseProps> = ({
   const handleMouseLeave = () => {
     tiltX.set(0);
     tiltY.set(0);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const touch = e.changedTouches[0];
+    if (!start || !touch) return;
+
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      if (dx < 0) {
+        handleNext();
+      } else {
+        handlePrev();
+      }
+    }
   };
 
   const renderPlatformIcon = (category: string, color: string) => {
@@ -167,6 +192,9 @@ export const CaseStudyShowcase: React.FC<CaseStudyShowcaseProps> = ({
           </div>
 
           <div className={styles.arrowGroup}>
+            <span className={styles.swipeHint} aria-hidden="true">
+              Deslizá →
+            </span>
             <span className={styles.counterLabel}>
               0{activeIndex + 1} / 0{total}
             </span>
@@ -194,6 +222,8 @@ export const CaseStudyShowcase: React.FC<CaseStudyShowcaseProps> = ({
           <motion.div
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
             className={styles.caseCard}
             style={{
               rotateX,

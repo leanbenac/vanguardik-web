@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { X, Send, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import confetti from "canvas-confetti";
 import { siteConfig } from "@/config/site";
@@ -72,6 +72,38 @@ export const InquiryDrawer: React.FC<InquiryDrawerProps> = ({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.__lenis?.stop();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSubmitted(false);
+        setErrorMsg(null);
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    let rafId = 0;
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      rafId = requestAnimationFrame(() => {
+        nameInputRef.current?.focus();
+      });
+    }
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      window.__lenis?.start();
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -180,6 +212,7 @@ export const InquiryDrawer: React.FC<InquiryDrawerProps> = ({
                   Nombre completo *
                 </label>
                 <input
+                  ref={nameInputRef}
                   id="name"
                   name="name"
                   type="text"
